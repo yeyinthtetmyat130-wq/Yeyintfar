@@ -99,16 +99,17 @@ TROLL_MESSAGES = [
     "မင်းအမေစောက်ချိုးမျိုးမချိုးနိုင်လိုးမသား",
     "မပင်ပန်းဘူးလား ငါဆဲတာပဲခံနေ",
     "ငါအသိအမှတ်ပြုတာခံရဖို့မင်းစာအဲ့လောက်ကုန်းရေးပြနေတာလား",
+    "ဓားဘုရင်လိုးတာခံနေရပြီမင်းက",
 ]
 
 START_REPLY_TEXT = (
-    "TeleTop1 Spam Bot အသက်ဝင်နေပါပြီ"
+    "TeleTop1 ဓားဘုရင် Spam Bot အသက်ဝင်နေပါပြီ"
     " Botအသုံးပြုရန် Permissions လိုအပ်ပါတယ်"
     "သက်ဆိုင်ရာ Adminဆီမှာ ပါမစ်သွားတောင်းပါ"
 )
 
 NO_PERMISSION_ATTACK_TEXT = (
-    "သခင်ရဲ့ခွင့်ပြုချက်မပါလျှင်ယင်ကောင်တောင်ပေးမနားဘူး ရှုး ရှုး"
+    "သခင်Eliyanရဲ့ခွင့်ပြုချက်မပါလျှင်ယင်ကောင်တောင်ပေးမနားဘူး ရှုး ရှုး"
     " ဝေးဝေးသွားစမ်း ငါလိုးမသား"
 )
 
@@ -139,24 +140,22 @@ def _should_auto_delete(message):
   if not message or not message.chat or message.chat.type not in ("group", "supergroup"):
     return False
   uid = message.from_user.id if message.from_user else None
-  if uid in OWNER_IDS:
+  if uid is None or uid in OWNER_IDS:
     return False
 
   chat_id = message.chat.id
   with _state_lock:
     del_users = set(delete_user_only.get(chat_id, set()))
 
-  if uid and uid in del_users:
-    return True
-
-  return False
+  return uid in del_users
 
 
 def _try_delete_message(chat_id, message_id):
   try:
     bot.delete_message(chat_id, message_id)
     return True
-  except Exception:
+  except Exception as e:
+    print(f"Delete failed in {chat_id} msg {message_id}: {e}")
     return False
 
 
@@ -379,7 +378,7 @@ def _match_trigger(text, triggers):
     if not t:
       continue
     t_norm = _normalize_cmd(t)
-    if raw_low == t or first_tok.lower() == t:
+    if raw_low == t or first_tok.lower() == t or raw_low.startswith(t):
       return True
     if t_norm and (
         first_norm == t_norm or raw_low == t_norm or raw_low == "/" + t_norm
@@ -536,6 +535,7 @@ def cmd_deluser(message):
     return
   with _state_lock:
     delete_user_only.setdefault(message.chat.id, set()).add(u.id)
+  _try_delete_message(message.chat.id, message.reply_to_message.message_id)
   bot.reply_to(message, f"{u.first_name} ({u.id}) ရဲ့ စာတွေကို ဖျက်နေပါပြီ။")
 
 
@@ -688,7 +688,7 @@ def cmd_reply(message):
 )
 def cmd_unreply(message):
   active_reply_loop[message.chat.id] = False
-  bot.reply_to(message, "မရပ်ချင်ပဲရပ်လိုက်ရတယ် ငါလိုးမ ငါ့ကို ရပ်ခိုင်းတဲ့ကောင်")
+  bot.reply_to(message, "ရပ်လိုက်ပြီ။")
 
 
 @bot.message_handler(
